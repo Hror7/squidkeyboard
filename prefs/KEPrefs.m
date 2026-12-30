@@ -166,11 +166,11 @@ static NSDictionary<NSString *, NSString *> *KEDefaultScripts(void) {
 
 
 
-static NSMutableArray<NSDictionary *> *KELoadActionsForEdit(void) {
+static NSMutableArray<NSMutableDictionary *> *KELoadActionsForEdit(void) {
     id stored = KEStoredValue(@"actions");
     NSArray *source = [stored isKindOfClass:[NSArray class]] && [stored count]
         ? stored : KEDefaultActions();
-    NSMutableArray *result = [NSMutableArray array];
+    NSMutableArray<NSMutableDictionary *> *result = [NSMutableArray array];
     for (NSDictionary *b in source)
         if ([b isKindOfClass:[NSDictionary class]])
             [result addObject:[b mutableCopy]];
@@ -283,8 +283,9 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
 @implementation KERootListController
 
 - (NSMutableArray *)specifiers {
-    if (!_specifiers) {
-        _specifiers = [NSMutableArray arrayWithArray:@[
+    NSMutableArray *specifiers = objc_getAssociatedObject(self, _cmd);
+    if (!specifiers) {
+        specifiers = [NSMutableArray arrayWithArray:@[
             [self keGroup:@"键盘增强" footer:
                 @"工具栏挂在键盘上方；点按执行动作，四向滑动执行对应动作，长按打开子菜单。修改后立即生效，不用注销。"],
             [self keSwitch:@"启用键盘增强" key:@"enabled" default:YES],
@@ -309,8 +310,11 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
             [self keGroup:nil footer:@"键盘增强 0.3.0"],
             [self keButton:@"恢复全部默认" action:@selector(keResetAll)],
         ]];
+        objc_setAssociatedObject(self, _cmd, specifiers,
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    return _specifiers;
+    [self setSpecifiers:specifiers];
+    return specifiers;
 }
 
 - (void)keResetAll {
@@ -352,8 +356,9 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
 @implementation KELayoutListController
 
 - (NSMutableArray *)specifiers {
-    if (!_specifiers) {
-        _specifiers = [NSMutableArray arrayWithArray:@[
+    NSMutableArray *specifiers = objc_getAssociatedObject(self, _cmd);
+    if (!specifiers) {
+        specifiers = [NSMutableArray arrayWithArray:@[
             [self keGroup:@"面板" footer:
                 @"面板高度修改后，收起键盘再打开生效。按钮数量为 0 时固定宽度可横向滑动。"],
             [self keSlider:@"面板高度" key:@"panelHeight" default:44
@@ -388,8 +393,11 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
             [self keText:@"文字深色" key:@"textColorDark" default:nil
                   secure:NO],
         ]];
+        objc_setAssociatedObject(self, _cmd, specifiers,
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    return _specifiers;
+    [self setSpecifiers:specifiers];
+    return specifiers;
 }
 
 @end
@@ -402,8 +410,9 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
 @implementation KEAiListController
 
 - (NSMutableArray *)specifiers {
-    if (!_specifiers) {
-        _specifiers = [NSMutableArray arrayWithArray:@[
+    NSMutableArray *specifiers = objc_getAssociatedObject(self, _cmd);
+    if (!specifiers) {
+        specifiers = [NSMutableArray arrayWithArray:@[
             [self keGroup:@"AI（ChatGPT 兼容接口）" footer:
                 @"填服务器地址、模型和 Key 后，工具栏 AI 按钮处理选中文字（没选中处理全文），结果替换原文。翻译在有 Key 时走 AI，没 Key 时走免费翻译接口。"],
             [self keText:@"服务器地址" key:@"aiBaseURL"
@@ -415,8 +424,11 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
                  default:@"处理下面的文字，只输出处理后的结果，不要解释："
                   secure:NO],
         ]];
+        objc_setAssociatedObject(self, _cmd, specifiers,
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    return _specifiers;
+    [self setSpecifiers:specifiers];
+    return specifiers;
 }
 
 @end
