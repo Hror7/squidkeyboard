@@ -9,7 +9,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = KeyboardEnhance
 
 KeyboardEnhance_FILES = Tweak.x
-KeyboardEnhance_CFLAGS = -fobjc-arc
+KeyboardEnhance_CFLAGS = -fobjc-arc -Wno-error=deprecated-declarations
 KeyboardEnhance_FRAMEWORKS = UIKit Foundation
 
 include $(THEOS_MAKE_PATH)/tweak.mk

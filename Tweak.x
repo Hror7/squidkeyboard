@@ -17,12 +17,25 @@ static void loadPrefs(void) {
 // Find current first responder text input
 static id<UITextInput> currentTextInput(void) {
     UIWindow *key = nil;
-    for (UIWindowScene *scene in UIApplication.sharedApplication.connectedScenes) {
-        if (scene.activationState == UISceneActivationStateForegroundActive) {
-            for (UIWindow *w in scene.windows) if (w.isKeyWindow) key = w;
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:[UIWindowScene class]]) continue;
+        UIWindowScene *windowScene = (UIWindowScene *)scene;
+        for (UIWindow *w in windowScene.windows) {
+            if (w.isKeyWindow) {
+                key = w;
+                if (windowScene.activationState == UISceneActivationStateForegroundActive) break;
+            }
+        }
+        if (key && windowScene.activationState == UISceneActivationStateForegroundActive) break;
+    }
+    if (!key) {
+        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+            if ([scene isKindOfClass:[UIWindowScene class]]) {
+                key = ((UIWindowScene *)scene).windows.firstObject;
+                if (key) break;
+            }
         }
     }
-    if (!key) key = UIApplication.sharedApplication.keyWindow;
     UIView *fr = nil;
     // BFS for first responder
     NSMutableArray *queue = [NSMutableArray arrayWithObject:key ?: @""];
