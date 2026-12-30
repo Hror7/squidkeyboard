@@ -1,8 +1,8 @@
 Package: com.kai.keyboardenhance
 Name: 键盘增强
-Version: 0.2.0
+Version: 0.3.0
 Architecture: iphoneos-arm64
-Description: Keyboard toolbar: paste, select all, copy, cut, cursor move, line start/end, dismiss
+Description: Keyboard toolbar with customizable buttons, gestures, clipboard history, JS scripts and AI
 Maintainer: kai
 Author: kai
 Section: Tweaks

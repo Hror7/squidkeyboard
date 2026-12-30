@@ -6,7 +6,7 @@
 	<dict>
 		<key>bundle</key><string>KeyboardEnhancePrefs</string>
 		<key>cell</key><string>PSLinkCell</string>
-		<key>detail</key><string>PSListController</string>
+		<key>detail</key><string>KERootListController</string>
 		<key>icon</key><string>icon.png</string>
 		<key>isController</key><true/>
 		<key>label</key><string>键盘增强</string>
