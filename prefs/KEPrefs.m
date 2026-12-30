@@ -439,7 +439,13 @@ static NSString *const kKEActionHelp =
     @"script 脚本（值为脚本名）/ ai AI（值为提示词）/ translate 翻译 / "
     @"none 无";
 
-@class KEButtonEditController;
+@interface KEButtonEditController : UITableViewController
+@property (nonatomic, strong) NSMutableDictionary *button;
+@property (nonatomic, copy) void (^onSave)(void);
+@property (nonatomic, strong) NSMutableDictionary<NSString *, UITextField *> *fields;
+@property (nonatomic, strong) UITextView *subsView;
+@property (nonatomic, strong) UISwitch *enableSwitch;
+@end
 
 @interface KEButtonsListController : UITableViewController
 @property (nonatomic, strong) NSMutableArray<NSMutableDictionary *> *actions;
@@ -550,14 +556,6 @@ static NSString *const kKEActionHelp =
     [self keSave];
 }
 
-@end
-
-@interface KEButtonEditController : UITableViewController
-@property (nonatomic, strong) NSMutableDictionary *button;
-@property (nonatomic, copy) void (^onSave)(void);
-@property (nonatomic, strong) NSMutableDictionary<NSString *, UITextField *> *fields;
-@property (nonatomic, strong) UITextView *subsView;
-@property (nonatomic, strong) UISwitch *enableSwitch;
 @end
 
 @implementation KEButtonEditController
@@ -689,7 +687,13 @@ static NSString *const kKEActionHelp =
 
 #pragma mark - Scripts editing
 
-@class KEScriptEditController;
+@interface KEScriptEditController : UIViewController
+@property (nonatomic, strong) NSString *scriptName;
+@property (nonatomic, strong) NSString *code;
+@property (nonatomic, copy) void (^onSave)(NSString *, NSString *);
+@property (nonatomic, strong) UITextField *nameField;
+@property (nonatomic, strong) UITextView *codeView;
+@end
 
 @interface KEScriptsListController : UITableViewController
 @property (nonatomic, strong)
@@ -785,14 +789,6 @@ static NSString *const kKEActionHelp =
     }
 }
 
-@end
-
-@interface KEScriptEditController : UIViewController
-@property (nonatomic, strong) NSString *scriptName;
-@property (nonatomic, strong) NSString *code;
-@property (nonatomic, copy) void (^onSave)(NSString *, NSString *);
-@property (nonatomic, strong) UITextField *nameField;
-@property (nonatomic, strong) UITextView *codeView;
 @end
 
 @implementation KEScriptEditController
