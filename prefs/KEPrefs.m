@@ -307,13 +307,13 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
             [self keGroup:@"试试键盘" footer:
                 @"点下面输入框，键盘上方应出现工具栏。"],
             [self keText:@"测试输入" key:@"testInput" default:nil secure:NO],
-            [self keGroup:nil footer:@"键盘增强 0.3.0"],
+            [self keGroup:@"" footer:@"键盘增强 0.3.1"],
             [self keButton:@"恢复全部默认" action:@selector(keResetAll)],
         ]];
         objc_setAssociatedObject(self, _cmd, specifiers,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [self setSpecifiers:specifiers];
     }
-    [self setSpecifiers:specifiers];
     return specifiers;
 }
 
@@ -395,8 +395,8 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
         ]];
         objc_setAssociatedObject(self, _cmd, specifiers,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [self setSpecifiers:specifiers];
     }
-    [self setSpecifiers:specifiers];
     return specifiers;
 }
 
@@ -426,8 +426,8 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
         ]];
         objc_setAssociatedObject(self, _cmd, specifiers,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [self setSpecifiers:specifiers];
     }
-    [self setSpecifiers:specifiers];
     return specifiers;
 }
 
@@ -464,6 +464,12 @@ static NSString *const kKEActionHelp =
 @end
 
 @implementation KEButtonsListController
+
+// PreferenceLoader calls these on the detail controller it pushes;
+// plain UITableViewController doesn't implement them.
+- (void)setSpecifier:(__unused id)specifier {}
+- (void)setParentController:(__unused id)parentController {}
+- (void)setRootController:(__unused id)rootController {}
 
 - (void)viewDidLoad {
     [super viewDidLoad];
@@ -713,6 +719,12 @@ static NSString *const kKEActionHelp =
 @end
 
 @implementation KEScriptsListController
+
+// PreferenceLoader calls these on the detail controller it pushes;
+// plain UITableViewController doesn't implement them.
+- (void)setSpecifier:(__unused id)specifier {}
+- (void)setParentController:(__unused id)parentController {}
+- (void)setRootController:(__unused id)rootController {}
 
 - (void)viewDidLoad {
     [super viewDidLoad];

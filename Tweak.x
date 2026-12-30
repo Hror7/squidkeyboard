@@ -4,7 +4,7 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import <JavaScriptCore/JavaScriptCore.h>
 
-// 键盘增强 KeyboardEnhance 0.3.0
+// 键盘增强 KeyboardEnhance 0.3.1
 //
 // Mounting (redone after 0.2.0 field feedback: a second toolbar appeared at
 // the top of the screen and the toolbar covered the first keyboard row):
@@ -12,11 +12,13 @@
 //    subview of UIKeyboardLayoutStar (the keyboard layout view itself).
 //    We never search windows and never attach to UIInputSetHostView or any
 //    other view, so it cannot show up at the top of the screen or twice.
-//  - Extra top padding (panelHeight) is added via
-//    deviceSpecificPaddingForInterfaceOrientation:inputMode: so the system
-//    grows the keyboard, and in layoutSubviews every other subview of the
-//    layout is shifted down by panelHeight, so the toolbar sits in the
-//    added space instead of covering the candidate bar / first key row.
+//  - Extra top padding (panelHeight) is added via the UIKeyboardImpl
+//    class method +deviceSpecificPaddingForInterfaceOrientation:inputMode:
+//    (0.3.0 hooked it as a UIKeyboardLayoutStar instance method, which the
+//    system never calls, so the keyboard never grew and the toolbar
+//    covered the candidate bar). The system grows the keyboard by
+//    panelHeight; KEShiftKeyboardContent remains only as a fallback that
+//    shifts layout content down if it still starts in the toolbar's band.
 //  - Text operations go through [[UIKeyboardImpl activeInstance]
 //    inputDelegate], the UITextInput object the system is already editing.
 //  - Buttons are driven by an actions model (tap / 4-direction swipe /
@@ -1342,10 +1344,6 @@ static void KEShiftKeyboardContent(UIView *layoutView) {
         // not small decorations.
         if (frame.origin.y < panel - 0.5 && frame.size.height > panel) {
             frame.origin.y += panel;
-            CGFloat overflow = CGRectGetMaxY(frame) -
-                               layoutView.bounds.size.height;
-            if (overflow > 0)
-                frame.size.height = MAX(0, frame.size.height - overflow);
             subview.frame = frame;
         }
     }
@@ -1354,6 +1352,15 @@ static void KEShiftKeyboardContent(UIView *layoutView) {
 #pragma mark - Hooks
 
 %hook UIKeyboardImpl
+
+// Grow the keyboard by panelHeight at the top; the toolbar lives in that
+// added space. This is a UIKeyboardImpl CLASS method in UIKit.
++ (UIEdgeInsets)deviceSpecificPaddingForInterfaceOrientation:(__unused long long)orientation
+                                                    inputMode:(__unused id)inputMode {
+    UIEdgeInsets insets = %orig;
+    if (KEToolbarShouldShow()) insets.top += gPrefs.panelHeight;
+    return insets;
+}
 
 - (void)setInputDelegate:(id)delegate {
     %orig;
@@ -1364,15 +1371,6 @@ static void KEShiftKeyboardContent(UIView *layoutView) {
 %end
 
 %hook UIKeyboardLayoutStar
-
-// Grow the keyboard by panelHeight at the top; the toolbar lives in that
-// added space (see KEShiftKeyboardContent).
-- (UIEdgeInsets)deviceSpecificPaddingForInterfaceOrientation:(__unused long long)orientation
-                                                    inputMode:(__unused id)inputMode {
-    UIEdgeInsets insets = %orig;
-    if (KEToolbarShouldShow()) insets.top += gPrefs.panelHeight;
-    return insets;
-}
 
 - (void)didMoveToWindow {
     %orig;
