@@ -1,9 +1,9 @@
-# SquidKeyboard
+# 键盘增强 KeyboardEnhance
 
-键盘增强插件，复刻 SquidExtender 核心：原生键盘上方工具栏。
+键盘增强插件，键盘工具栏：原生键盘上方工具栏。
 按钮：粘贴 / 全选 / 复制 / 剪切 / 光标左 / 光标右 / 行首 / 行尾 / 收起键盘
 
-目标：iOS 16.2，arm64e，roothide（Dopamine roothide）
+目标：iOS 16.2，arm64e，rootless 编译（roothide 设备可用 Patcher 转换）
 
 ## 编译
 
@@ -23,7 +23,7 @@ make package FINALPACKAGE=1
 # packages/*.deb
 ```
 
-Makefile 里 `THEOS_PACKAGE_SCHEME = roothide`。老 Theos 不支持 roothide 时改 `rootless`，装到手机后用 Patcher 转 roothide。
+Makefile 里 `THEOS_PACKAGE_SCHEME = rootless`。roothide 设备装前可用 Patcher 转换。
 
 ## 安装
 - 把 deb 传到手机，Sileo / Filza 打开安装，或 `dpkg -i xxx.deb`

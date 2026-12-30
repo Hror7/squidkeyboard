@@ -1,7 +1,7 @@
-Package: com.kai.squidkeyboard
-Name: SquidKeyboard
+Package: com.kai.keyboardenhance
+Name: 键盘增强
 Version: 0.1.0
-Architecture: iphoneos-arm64e
+Architecture: iphoneos-arm64
 Description: Keyboard toolbar: paste, select all, copy, cut, cursor move, line start/end, dismiss
 Maintainer: kai
 Author: kai

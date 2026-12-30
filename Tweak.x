@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
-// SquidKeyboard - keyboard toolbar tweak (SquidExtender core clone)
+// 键盘增强 KeyboardEnhance - keyboard toolbar tweak
 // Hooks UIInputViewController / UIKeyboardImpl to attach toolbar above keyboard.
 // Buttons: paste, selectAll, copy, cut, cursor left/right, line start/end, dismiss.
 
@@ -10,7 +10,7 @@ static const CGFloat kToolbarHeight = 44.0;
 
 static void loadPrefs(void) {
     NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:
-        @"/var/mobile/Library/Preferences/com.kai.squidkeyboard.plist"];
+        @"/var/mobile/Library/Preferences/com.kai.keyboardenhance.plist"];
     if (prefs[@"enabled"]) gEnabled = [prefs[@"enabled"] boolValue];
 }
 
@@ -37,9 +37,9 @@ static id<UITextInput> currentTextInput(void) {
     return nil;
 }
 
-@interface SQToolbar : UIView
+@interface KEToolbar : UIView
 @end
-@implementation SQToolbar
+@implementation KEToolbar
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         self.backgroundColor = [UIColor colorWithWhite:0.95 alpha:0.95];
@@ -49,7 +49,7 @@ static id<UITextInput> currentTextInput(void) {
         scroll.showsHorizontalScrollIndicator = NO;
         [self addSubview:scroll];
         NSArray *titles = @[@"粘贴",@"全选",@"复制",@"剪切",@"◀",@"▶",@"行首",@"行尾",@"收起"];
-        NSArray *sels = @[@"sqPaste",@"sqSelectAll",@"sqCopy",@"sqCut",@"sqLeft",@"sqRight",@"sqLineStart",@"sqLineEnd",@"sqDismiss"];
+        NSArray *sels = @[@"kePaste",@"keSelectAll",@"keCopy",@"keCut",@"keLeft",@"keRight",@"keLineStart",@"keLineEnd",@"keDismiss"];
         CGFloat x = 6;
         for (NSUInteger i = 0; i < titles.count; i++) {
             UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -66,19 +66,19 @@ static id<UITextInput> currentTextInput(void) {
     }
     return self;
 }
-- (void)sqPaste { id<UITextInput> t = currentTextInput(); NSString *s = UIPasteboard.generalPasteboard.string; if (t && s) [t insertText:s]; }
-- (void)sqSelectAll { id<UITextInput> t = currentTextInput(); if (t) t.selectedTextRange = [t textRangeFromPosition:t.beginningOfDocument toPosition:t.endOfDocument]; }
-- (void)sqCopy { id<UITextInput> t = currentTextInput(); if (t && t.selectedTextRange) { NSString *s = [t textInRange:t.selectedTextRange]; if (s) UIPasteboard.generalPasteboard.string = s; } }
-- (void)sqCut { [self sqCopy]; id<UITextInput> t = currentTextInput(); if (t) [t replaceRange:t.selectedTextRange withText:@""]; }
+- (void)kePaste { id<UITextInput> t = currentTextInput(); NSString *s = UIPasteboard.generalPasteboard.string; if (t && s) [t insertText:s]; }
+- (void)keSelectAll { id<UITextInput> t = currentTextInput(); if (t) t.selectedTextRange = [t textRangeFromPosition:t.beginningOfDocument toPosition:t.endOfDocument]; }
+- (void)keCopy { id<UITextInput> t = currentTextInput(); if (t && t.selectedTextRange) { NSString *s = [t textInRange:t.selectedTextRange]; if (s) UIPasteboard.generalPasteboard.string = s; } }
+- (void)keCut { [self keCopy]; id<UITextInput> t = currentTextInput(); if (t) [t replaceRange:t.selectedTextRange withText:@""]; }
 - (void)moveCursor:(NSInteger)offset {
     id<UITextInput> t = currentTextInput(); if (!t) return;
     UITextPosition *pos = t.selectedTextRange.start;
     UITextPosition *np = [t positionFromPosition:pos offset:offset];
     if (np) t.selectedTextRange = [t textRangeFromPosition:np toPosition:np];
 }
-- (void)sqLeft { [self moveCursor:-1]; }
-- (void)sqRight { [self moveCursor:1]; }
-- (void)sqLineStart {
+- (void)keLeft { [self moveCursor:-1]; }
+- (void)keRight { [self moveCursor:1]; }
+- (void)keLineStart {
     id<UITextInput> t = currentTextInput(); if (!t) return;
     // Move left until newline or beginning (bounded)
     for (int i = 0; i < 2000; i++) {
@@ -90,7 +90,7 @@ static id<UITextInput> currentTextInput(void) {
         t.selectedTextRange = [t textRangeFromPosition:prev toPosition:prev];
     }
 }
-- (void)sqLineEnd {
+- (void)keLineEnd {
     id<UITextInput> t = currentTextInput(); if (!t) return;
     for (int i = 0; i < 2000; i++) {
         UITextPosition *pos = t.selectedTextRange.start;
@@ -101,7 +101,7 @@ static id<UITextInput> currentTextInput(void) {
         t.selectedTextRange = [t textRangeFromPosition:next toPosition:next];
     }
 }
-- (void)sqDismiss { [[UIApplication sharedApplication] sendAction:@selector(resignFirstResponder) to:nil from:nil forEvent:nil]; }
+- (void)keDismiss { [[UIApplication sharedApplication] sendAction:@selector(resignFirstResponder) to:nil from:nil forEvent:nil]; }
 @end
 
 // Attach as inputAccessoryView via swizzling becomeFirstResponder on text views/fields
@@ -109,10 +109,10 @@ static void attachToolbar(UIView *view) {
     if (!gEnabled) return;
     if ([view isKindOfClass:[UITextField class]]) {
         UITextField *tf = (UITextField *)view;
-        if (!tf.inputAccessoryView) tf.inputAccessoryView = [[SQToolbar alloc] initWithFrame:CGRectMake(0,0,UIScreen.mainScreen.bounds.size.width,kToolbarHeight)];
+        if (!tf.inputAccessoryView) tf.inputAccessoryView = [[KEToolbar alloc] initWithFrame:CGRectMake(0,0,UIScreen.mainScreen.bounds.size.width,kToolbarHeight)];
     } else if ([view isKindOfClass:[UITextView class]]) {
         UITextView *tv = (UITextView *)view;
-        if (!tv.inputAccessoryView) tv.inputAccessoryView = [[SQToolbar alloc] initWithFrame:CGRectMake(0,0,UIScreen.mainScreen.bounds.size.width,kToolbarHeight)];
+        if (!tv.inputAccessoryView) tv.inputAccessoryView = [[KEToolbar alloc] initWithFrame:CGRectMake(0,0,UIScreen.mainScreen.bounds.size.width,kToolbarHeight)];
     }
 }
 
@@ -128,5 +128,5 @@ static void attachToolbar(UIView *view) {
     loadPrefs();
     CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
         (CFNotificationCallback)loadPrefs,
-        CFSTR("com.kai.squidkeyboard/prefs"), NULL, CFNotificationSuspensionBehaviorCoalesce);
+        CFSTR("com.kai.keyboardenhance/prefs"), NULL, CFNotificationSuspensionBehaviorCoalesce);
 }
