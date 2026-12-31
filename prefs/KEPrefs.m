@@ -315,7 +315,7 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
             [self keGroup:@"试试键盘" footer:
                 @"点下面输入框，键盘上方应出现工具栏。"],
             [self keText:@"测试输入" key:@"testInput" default:nil secure:NO],
-            [self keGroup:@"" footer:@"键盘增强 0.3.2"],
+            [self keGroup:@"" footer:@"键盘增强 0.3.3"],
             [self keButton:@"恢复全部默认" action:@selector(keResetAll)],
         ]];
         objc_setAssociatedObject(self, _cmd, specifiers,
@@ -483,10 +483,13 @@ static NSString *const kKEActionHelp =
     [super viewDidLoad];
     self.title = @"按钮与动作";
     self.actions = KELoadActionsForEdit();
-    self.navigationItem.rightBarButtonItem =
+    UIBarButtonItem *addItem =
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:
             UIBarButtonSystemItemAdd target:self action:@selector(keAdd)];
-    self.navigationItem.leftBarButtonItem = self.editButtonItem;
+    // Edit goes on the right: assigning leftBarButtonItem would
+    // replace the system back button.
+    self.navigationItem.rightBarButtonItems =
+        @[addItem, self.editButtonItem];
     UIBarButtonItem *reset = [[UIBarButtonItem alloc]
         initWithTitle:@"恢复默认" style:UIBarButtonItemStylePlain
                target:self action:@selector(keReset)];
@@ -496,7 +499,13 @@ static NSString *const kKEActionHelp =
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    self.navigationController.toolbarHidden = NO;
     [self.tableView reloadData];
+}
+
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    self.navigationController.toolbarHidden = YES;
 }
 
 - (void)keSave {
@@ -735,10 +744,11 @@ static NSString *const kKEActionHelp =
     [super viewDidLoad];
     self.title = @"JS 脚本";
     self.scripts = KELoadScriptsForEdit();
-    self.navigationItem.rightBarButtonItem =
+    UIBarButtonItem *addItem =
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:
             UIBarButtonSystemItemAdd target:self action:@selector(keAdd)];
-    self.navigationItem.leftBarButtonItem = self.editButtonItem;
+    self.navigationItem.rightBarButtonItems =
+        @[addItem, self.editButtonItem];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
