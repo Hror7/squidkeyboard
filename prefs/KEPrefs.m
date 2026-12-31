@@ -24,7 +24,16 @@ typedef NS_ENUM(NSInteger, KEPSCellType) {
     KEPSButtonCell = 13,
 };
 
-@interface PSSpecifier : NSObject
+@interface PSSpecifier : NSObject {
+@public
+    // action is a public ivar in the real Preferences framework, NOT a
+    // property: there is no setAction:. Declaring it as a property made
+    // s.action = ... send the nonexistent setAction: and crash Settings
+    // while building the root specifiers (0.3.0/0.3.1). The non-fragile
+    // ABI resolves this ivar's offset by name at load time, matching the
+    // theos Preferences headers.
+    SEL action;
+}
 + (instancetype)preferenceSpecifierNamed:(NSString *)name
                                   target:(id)target
                                      set:(SEL)set
@@ -32,7 +41,6 @@ typedef NS_ENUM(NSInteger, KEPSCellType) {
                                   detail:(Class)detail
                                     cell:(NSInteger)cell
                                     edit:(Class)edit;
-@property (nonatomic, assign) SEL action;
 - (void)setProperty:(id)value forKey:(NSString *)key;
 - (id)propertyForKey:(NSString *)key;
 @end
@@ -266,7 +274,7 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
                                                    detail:nil
                                                      cell:KEPSButtonCell
                                                      edit:nil];
-    s.action = action;
+    s->action = action;
     return s;
 }
 
@@ -307,7 +315,7 @@ static NSMutableDictionary<NSString *, NSString *> *KELoadScriptsForEdit(void) {
             [self keGroup:@"试试键盘" footer:
                 @"点下面输入框，键盘上方应出现工具栏。"],
             [self keText:@"测试输入" key:@"testInput" default:nil secure:NO],
-            [self keGroup:@"" footer:@"键盘增强 0.3.1"],
+            [self keGroup:@"" footer:@"键盘增强 0.3.2"],
             [self keButton:@"恢复全部默认" action:@selector(keResetAll)],
         ]];
         objc_setAssociatedObject(self, _cmd, specifiers,
@@ -461,15 +469,15 @@ static NSString *const kKEActionHelp =
 
 @interface KEButtonsListController : UITableViewController
 @property (nonatomic, strong) NSMutableArray<NSMutableDictionary *> *actions;
+// PreferenceLoader/PSListController set (and may read back) these on the
+// detail controller it pushes; plain UITableViewController has none of
+// them, so provide real storage instead of empty setters.
+@property (nonatomic, strong) id specifier;
+@property (nonatomic, strong) id parentController;
+@property (nonatomic, strong) id rootController;
 @end
 
 @implementation KEButtonsListController
-
-// PreferenceLoader calls these on the detail controller it pushes;
-// plain UITableViewController doesn't implement them.
-- (void)setSpecifier:(__unused id)specifier {}
-- (void)setParentController:(__unused id)parentController {}
-- (void)setRootController:(__unused id)rootController {}
 
 - (void)viewDidLoad {
     [super viewDidLoad];
@@ -716,15 +724,12 @@ static NSString *const kKEActionHelp =
 @interface KEScriptsListController : UITableViewController
 @property (nonatomic, strong)
     NSMutableDictionary<NSString *, NSString *> *scripts;
+@property (nonatomic, strong) id specifier;
+@property (nonatomic, strong) id parentController;
+@property (nonatomic, strong) id rootController;
 @end
 
 @implementation KEScriptsListController
-
-// PreferenceLoader calls these on the detail controller it pushes;
-// plain UITableViewController doesn't implement them.
-- (void)setSpecifier:(__unused id)specifier {}
-- (void)setParentController:(__unused id)parentController {}
-- (void)setRootController:(__unused id)rootController {}
 
 - (void)viewDidLoad {
     [super viewDidLoad];

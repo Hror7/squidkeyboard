@@ -4,7 +4,7 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import <JavaScriptCore/JavaScriptCore.h>
 
-// 键盘增强 KeyboardEnhance 0.3.1
+// 键盘增强 KeyboardEnhance 0.3.2
 //
 // Mounting (redone after 0.2.0 field feedback: a second toolbar appeared at
 // the top of the screen and the toolbar covered the first keyboard row):
@@ -12,13 +12,20 @@
 //    subview of UIKeyboardLayoutStar (the keyboard layout view itself).
 //    We never search windows and never attach to UIInputSetHostView or any
 //    other view, so it cannot show up at the top of the screen or twice.
-//  - Extra top padding (panelHeight) is added via the UIKeyboardImpl
-//    class method +deviceSpecificPaddingForInterfaceOrientation:inputMode:
-//    (0.3.0 hooked it as a UIKeyboardLayoutStar instance method, which the
-//    system never calls, so the keyboard never grew and the toolbar
-//    covered the candidate bar). The system grows the keyboard by
-//    panelHeight; KEShiftKeyboardContent remains only as a fallback that
-//    shifts layout content down if it still starts in the toolbar's band.
+//  - The keyboard is grown by panelHeight via the BOTTOM inset of
+//    +[UIKeyboardImpl deviceSpecificPaddingForInterfaceOrientation:
+//    inputMode:] — the same mechanism Little12/LittleXS/Poseidon/Barmoji
+//    use to create dock space, and the one inset that reliably increases
+//    total keyboard height. 0.3.1 added to the TOP inset instead: the
+//    toolbar and keys landed correctly (KEShiftKeyboardContent moved the
+//    keyplane down), but total height did not grow, so the dock
+//    (globe/clipboard icons) was pushed past the bottom edge and cut in
+//    half. With bottom padding the host grows upward by panelHeight,
+//    KEShiftKeyboardContent moves the keyplane down into the added
+//    space, and keys/dock keep their original absolute positions; only
+//    the candidate bar + toolbar sit higher. A UIKeyboardDockView hook
+//    additionally self-corrects icon position/frame overflow based on
+//    actual frames, in case the dock layout anchors icons to its top.
 //  - Text operations go through [[UIKeyboardImpl activeInstance]
 //    inputDelegate], the UITextInput object the system is already editing.
 //  - Buttons are driven by an actions model (tap / 4-direction swipe /
@@ -274,6 +281,8 @@ static UIColor *KEDynamicColor(NSString *lightHex, NSString *darkHex,
 @interface UIKeyboardImpl : NSObject
 @end
 @interface UIKeyboardLayoutStar : UIView
+@end
+@interface UIKeyboardDockView : UIView
 @end
 
 @protocol KEKeyboardImpl <NSObject>
@@ -1328,15 +1337,25 @@ static void KEAttachAsync(void) {
 }
 
 // After the system lays out the keyboard, shift its own content down by
-// panelHeight so the toolbar occupies the padded space at the top instead
-// of covering the candidate bar / first key row. Subviews already at or
-// below panelHeight are left alone, so repeated layout passes are stable;
-// if the system resets frames, they get shifted again.
+// panelHeight so the toolbar occupies the space at the top instead of
+// covering the candidate bar / first key row. The added bottom padding
+// (see the UIKeyboardImpl hook below) has already grown the keyboard by
+// panelHeight, so the shifted content lands exactly where it would have
+// been without the toolbar. Subviews already at or below panelHeight
+// are left alone, so repeated layout passes are stable; if the system
+// resets frames, they get shifted again. Full-bounds background /
+// dimming / backdrop views are not shifted: they must keep covering the
+// whole layout, including behind the toolbar.
 static void KEShiftKeyboardContent(UIView *layoutView) {
     if (!KEToolbarShouldShow()) return;
     CGFloat panel = gPrefs.panelHeight;
     for (UIView *subview in layoutView.subviews) {
         if (subview == gToolbar || subview.hidden) continue;
+        NSString *className = NSStringFromClass([subview class]);
+        if ([className containsString:@"Background"] ||
+            [className containsString:@"Dimming"] ||
+            [className containsString:@"Backdrop"])
+            continue;
         CGRect frame = subview.frame;
         if (frame.size.height <= 0) continue;
         // Only shift content that starts in the toolbar's band and is
@@ -1353,12 +1372,17 @@ static void KEShiftKeyboardContent(UIView *layoutView) {
 
 %hook UIKeyboardImpl
 
-// Grow the keyboard by panelHeight at the top; the toolbar lives in that
-// added space. This is a UIKeyboardImpl CLASS method in UIKit.
+// Grow the keyboard by panelHeight. This is a UIKeyboardImpl CLASS
+// method in UIKit. The BOTTOM inset is the one that increases total
+// keyboard height (dock space; cf. Little12/LittleXS/Poseidon setting
+// orig.bottom). Adding to the top inset (0.3.1) did not grow the
+// keyboard, so shifting the keyplane down pushed the dock off-screen.
+// KEShiftKeyboardContent moves the keyplane down into the added bottom
+// space, leaving keys and dock at their original absolute positions.
 + (UIEdgeInsets)deviceSpecificPaddingForInterfaceOrientation:(__unused long long)orientation
                                                     inputMode:(__unused id)inputMode {
     UIEdgeInsets insets = %orig;
-    if (KEToolbarShouldShow()) insets.top += gPrefs.panelHeight;
+    if (KEToolbarShouldShow()) insets.bottom += gPrefs.panelHeight;
     return insets;
 }
 
@@ -1395,6 +1419,58 @@ static void KEShiftKeyboardContent(UIView *layoutView) {
         gToolbar.frame = CGRectMake(0, 0, self.bounds.size.width,
                                     gPrefs.panelHeight);
         [self bringSubviewToFront:gToolbar];
+    }
+}
+
+%end
+
+%hook UIKeyboardDockView
+
+// Self-correct the dock (globe / dictation / clipboard icons) from its
+// actual frames, whatever the system layout did with the added bottom
+// padding: if the dock frame extends past the window's bottom edge,
+// pull it back up; if its icon buttons are anchored to the top of a
+// dock that grew by panelHeight (which would overlap the bottom key
+// row), push them down to the dock's bottom. Both checks are no-ops
+// when the system already placed everything correctly, and stable
+// across repeated layout passes.
+- (void)layoutSubviews {
+    %orig;
+    if (!KEToolbarShouldShow() || !self.window) return;
+
+    CGRect frameInWindow = [self convertRect:self.bounds toView:nil];
+    CGFloat overflow = CGRectGetMaxY(frameInWindow) -
+                       self.window.bounds.size.height;
+    if (overflow > 0.5) {
+        CGRect frame = self.frame;
+        frame.origin.y -= overflow;
+        self.frame = frame;
+    }
+
+    CGFloat boundsHeight = self.bounds.size.height;
+    CGFloat maxIconBottom = 0;
+    for (UIView *subview in self.subviews) {
+        if (subview.hidden) continue;
+        CGRect f = subview.frame;
+        // Icon buttons only: skip full-width bars (e.g. Barmoji) and
+        // full-bounds backgrounds.
+        if (f.size.height <= 0 || f.size.height > 60 ||
+            f.size.width > self.bounds.size.width * 0.5)
+            continue;
+        maxIconBottom = MAX(maxIconBottom, CGRectGetMaxY(f));
+    }
+    CGFloat desiredBottom = boundsHeight - 14;
+    if (maxIconBottom > 0 && maxIconBottom < desiredBottom - 20) {
+        CGFloat delta = desiredBottom - maxIconBottom;
+        for (UIView *subview in self.subviews) {
+            if (subview.hidden) continue;
+            CGRect f = subview.frame;
+            if (f.size.height <= 0 || f.size.height > 60 ||
+                f.size.width > self.bounds.size.width * 0.5)
+                continue;
+            f.origin.y += delta;
+            subview.frame = f;
+        }
     }
 }
 

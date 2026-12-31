@@ -1,6 +1,6 @@
 Package: com.kai.keyboardenhance
 Name: 键盘增强
-Version: 0.3.1
+Version: 0.3.2
 Architecture: iphoneos-arm64
 Description: Keyboard toolbar with customizable buttons, gestures, clipboard history, JS scripts and AI
 Maintainer: kai
